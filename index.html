@@ -177,7 +177,9 @@ window.SP=(function(){
  const nearLimit=nf=>lamNm(100000,nf);
  /* Bohr quantisation check: the orbit holds exactly n de Broglie wavelengths, 2 pi r = n h / (me v) (infinite mass values) */
  const dbCheck=n=>2*Math.PI*rn(n)/(h/(me*vn(n)));
- return {h,e,c,me,mp,Rinf,RH,EH,a0,alpha,En,lamNm,dE,dE2,rn,vn,name,limit,lines,nearLimit,dbCheck};
+ const hue=l=>{const Q=[[380,275],[440,240],[490,185],[510,130],[580,60],[645,0],[780,0]];for(let i=1;i<Q.length;i++)if(l<=Q[i][0]){const a=Q[i-1],b=Q[i];return a[1]+(b[1]-a[1])*(l-a[0])/(b[0]-a[0]);}return 0;};
+ const colorHex=l=>{if(l<380)return '#c4b5fd';if(l>780)return '#f87171';return 'hsl('+hue(l)+',100%,'+(l>700?'45%':'55%')+')';};
+ return {colorHex,h,e,c,me,mp,Rinf,RH,EH,a0,alpha,En,lamNm,dE,dE2,rn,vn,name,limit,lines,nearLimit,dbCheck};
 })();
 </script>
 <script>/* Generic step-by-step solver. Each equation lists variables, one rearrangement per unknown, constants. */
@@ -298,7 +300,7 @@ const F=x=>(+x.toPrecision(5)).toString();
 const P=window.SP;window.CE={F};
 const A=(c,W,H)=>{c.fillStyle='#05070f';c.fillRect(0,0,W,H);};
 const T=(c,s,x,y,col)=>{c.fillStyle=col||'#9fb0cf';c.font='13px sans-serif';c.textAlign='left';c.fillText(s,x,y);};
-const colour=l=>{if(l<380)return '#c4b5fd';if(l>780)return '#f87171';const t=(l-380)/(780-380);return 'hsl('+(270-270*t)+',100%,55%)';};
+const colour=l=>P.colorHex(l);
 /* energy level diagram with one transition */
 const levels=(c,W,H,t,ni,nf,lam)=>{A(c,W,H);const x0=60,x1=W-60,y0=H-30,y1=30,N=6,Y=n=>y0-(y0-y1)*(P.En(n)-P.En(1))/(0-P.En(1));
  for(let n=1;n<=N;n++){c.strokeStyle='rgba(255,255,255,.5)';c.lineWidth=2;c.beginPath();c.moveTo(x0,Y(n));c.lineTo(x1,Y(n));c.stroke();T(c,'n = '+n+'  ('+F(P.En(n))+' eV)',x1-150,Y(n)+16,'#9fb0cf');}
@@ -363,9 +365,9 @@ const scene=new THREE.Scene();const camera=new THREE.PerspectiveCamera(48,innerW
 const controls=new OrbitControls(camera,canvas);controls.enableDamping=true;controls.autoRotate=true;controls.autoRotateSpeed=.5;
 scene.add(new THREE.AmbientLight(0xffffff,.8));const k=new THREE.DirectionalLight(0xffffff,1.2);k.position.set(6,10,10);scene.add(k);
 const group=new THREE.Group();scene.add(group);
-function label(txt,col,w){const c=document.createElement('canvas');c.width=300;c.height=96;const g=c.getContext('2d');g.fillStyle='rgba(5,8,14,.8)';g.fillRect(0,0,300,96);g.strokeStyle=col;g.strokeRect(1,1,298,94);g.fillStyle='#eef6ff';g.font='bold 22px sans-serif';g.textAlign='center';txt.split('\n').forEach((t,i)=>g.fillText(t,150,38+i*34));
- const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));sp.scale.set(w||2.6,(w||2.6)*.32*(txt.split('\n').length>1?1.5:1),1);sp.renderOrder=9;return sp;}
-const colorOf=l=>{if(l<380)return new THREE.Color(0xc4b5fd);if(l>780)return new THREE.Color(0xef4444);const t=(l-380)/(780-380);return new THREE.Color().setHSL((270-270*t)/360,1,.55);};
+function label(txt,col,w){const ls=txt.split('\n'),cw=Math.max(300,Math.max(...ls.map(t=>t.length))*13+30);const c=document.createElement('canvas');c.width=cw;c.height=96;const g=c.getContext('2d');g.fillStyle='rgba(5,8,14,.8)';g.fillRect(0,0,cw,96);g.strokeStyle=col;g.strokeRect(1,1,cw-2,94);g.fillStyle='#eef6ff';g.font='bold 22px sans-serif';g.textAlign='center';ls.forEach((t,i)=>g.fillText(t,cw/2,38+i*34));
+ const sp=new THREE.Sprite(new THREE.SpriteMaterial({map:new THREE.CanvasTexture(c),depthTest:false}));const ww=(w||2.6)*cw/300;sp.scale.set(ww,ww*96/cw,1);sp.renderOrder=9;return sp;}
+const colorOf=l=>new THREE.Color(P.colorHex(l));
 const RS=0.13;/* units per a0 */
 let el=null,photon=null,C={},t0=0,tr=0,cyc=0,phase='orbit',pt=0,curN=3,curR=0,ang=0;
 function clear(){while(group.children.length){const o=group.children[0];group.remove(o);o.traverse&&o.traverse(q=>{if(q.geometry)q.geometry.dispose();});}el=null;photon=null;}
@@ -473,5 +475,5 @@ setMode('at');requestAnimationFrame(frame);
 })();
 </script>
 
-<a id="colablink" href="https://colab.research.google.com/drive/14klMvngWfSjRrwyntohsHejbLRs2WpL3" target="_blank" rel="noopener" style="position:fixed;right:12px;top:12px;z-index:99999;background:#111c;color:#fff;font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:999px;text-decoration:none;border:1px solid #fff4">Python notebook (Colab)</a></body>
+<a id="colablink" href="https://colab.research.google.com/drive/15AVLmQDfXWBRuyEF66zE6FDhfw6gZdZK" target="_blank" rel="noopener" style="position:fixed;right:12px;top:12px;z-index:99999;background:#111c;color:#fff;font:600 13px system-ui,sans-serif;padding:7px 12px;border-radius:999px;text-decoration:none;border:1px solid #fff4">Python notebook (Colab)</a></body>
 </html>
